@@ -127,7 +127,7 @@ export function createRouter(io) {
   router.post("/boards/join", async (req, res) => {
     const code = String(req.body?.code ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (code.length !== 8) return res.status(400).json({ error: "Invite codes are 8 characters." });
-    const board = await Board.findOne({ inviteCode: code, template: false });
+    const board = await Board.findOne({ inviteCode: code, template: false, demo: { $ne: true } });
     if (!board) return res.status(404).json({ error: "No project has that invite code. Ask the owner for a fresh one." });
     if (!board.members.some((m) => String(m) === String(req.user._id))) {
       board.members.push(req.user._id);
@@ -144,7 +144,7 @@ export function createRouter(io) {
       Issue.find({ board: board._id }).sort({ rank: 1 }).lean(),
       Activity.find({ board: board._id }).sort({ at: -1 }).limit(25).lean(),
     ]);
-    if (!req.isOwner) delete board.inviteCode;
+    if (!req.isOwner || board.demo) delete board.inviteCode;
     res.json({ board: { ...board, role: req.isOwner ? "owner" : "member" }, issues, activity });
   });
 
@@ -160,6 +160,7 @@ export function createRouter(io) {
 
   router.post("/boards/:boardId/invite-code", requireMember, async (req, res) => {
     if (!req.isOwner) return res.status(403).json({ error: "Only the project owner can change the invite code." });
+    if (req.board.demo) return res.status(400).json({ error: "The demo is private to you. Create a project to invite people." });
     req.board.inviteCode = newInviteCode();
     await req.board.save();
     res.json({ inviteCode: req.board.inviteCode });

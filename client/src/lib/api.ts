@@ -42,7 +42,14 @@ export type ProjectSummary = {
   createdAt: string;
 };
 export type Activity = { _id: string; actor: string; text: string; at: string };
-export type Member = { id: string; userId: string; name: string; username: string; color: string; focus: string | null };
+export type Member = { id: string; userId: string; name: string; username: string; color: string; focus: string | null; sample?: boolean };
+
+/** Simulated teammates who keep the private demo project lively. They exist only on demo boards. */
+export const DEMO_TEAM = [
+  { id: "demo:ayesha", name: "Ayesha" },
+  { id: "demo:hamza", name: "Hamza" },
+  { id: "demo:sara", name: "Sara" },
+];
 export type Triage = {
   labels: { label: string; confidence: number }[];
   priority: Priority;

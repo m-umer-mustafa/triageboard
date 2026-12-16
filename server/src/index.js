@@ -10,6 +10,7 @@ import { createRouter } from "./routes.js";
 import { attachRealtime } from "./realtime.js";
 import { warmUp } from "./ai/embeddings.js";
 import { ensureTemplate } from "./seed.js";
+import { Board } from "./models.js";
 
 const PORT = Number(process.env.PORT || 4000);
 const ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:5173";
@@ -17,6 +18,8 @@ const ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:5173";
 await connectDb();
 await warmUp();
 await ensureTemplate();
+// Demo projects are private sandboxes: clear invite codes left on demos made by older versions.
+await Board.updateMany({ demo: true, inviteCode: { $exists: true } }, { $unset: { inviteCode: 1 } });
 
 const app = express();
 const server = http.createServer(app);

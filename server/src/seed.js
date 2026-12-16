@@ -2,7 +2,6 @@
 // copy as their "Demo" project. Labels and priority come from the same triage pipeline the
 // app uses, so the demo shows real model output.
 import { Activity, Board, Issue } from "./models.js";
-import { newInviteCode } from "./auth.js";
 import { triage } from "./ai/triage-ai.js";
 
 export const COLUMNS = [
@@ -72,8 +71,7 @@ export async function createDemo(user) {
     counter: template.counter,
     owner: user._id,
     members: [user._id],
-    inviteCode: newInviteCode(),
-    demo: true,
+    demo: true, // private sandbox: no invite code, so nobody can join it
   });
   const issues = await Issue.find({ board: template._id }).select("+embedding").lean();
   await Issue.insertMany(issues.map(({ _id, board: _b, createdAt: _c, updatedAt: _u, ...i }) => ({ ...i, board: board._id })));

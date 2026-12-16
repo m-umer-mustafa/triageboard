@@ -258,7 +258,7 @@ export default function BoardPage() {
               <path d="M12.5 5v5M10 7.5h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
             <span className="hidden min-[380px]:inline">Share</span>
-            <span className="font-mono text-xs">{board.members.length}</span>
+            <span className="font-mono text-xs">{board.members.length + (board.demo ? 3 : 0)}</span>
           </button>
           <AiKeyMenu serverKey={serverKey} />
           <button onClick={() => setPalette(true)} aria-label="Search issues" className="flex min-w-0 items-center gap-2 rounded-lg border border-edge bg-panel px-3 py-1.5 text-sm text-dim hover:text-fog sm:gap-6">

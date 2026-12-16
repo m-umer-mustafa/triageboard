@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { api, me, type Board } from "../lib/api";
+import { DEMO_TEAM, api, me, type Board } from "../lib/api";
 import { Avatar, CopyButton } from "./bits";
 
 type Props = { board: Board; onClose: () => void; onChanged: () => void };
@@ -65,7 +65,17 @@ export default function ProjectPanel({ board, onClose, onChanged }: Props) {
           </button>
         </div>
 
-        {owner ? (
+        {board.demo ? (
+          <section className="rounded-2xl border border-volt/30 bg-volt/[0.07] p-4 text-sm">
+            <p className="font-semibold">This demo is private to you</p>
+            <p className="mt-1 text-dim">
+              It has no invite code, so nobody else can join it. Ayesha, Hamza and Sara are sample teammates: they show how the board looks when other people open and move cards. To work with real people, create a project from your home page and share its code.
+            </p>
+            <button onClick={() => navigate("/")} className="mt-3 rounded-lg bg-volt px-3 py-1.5 text-xs font-semibold text-night">
+              Create a real project
+            </button>
+          </section>
+        ) : owner ? (
           <section className="rounded-2xl border border-volt/30 bg-volt/[0.07] p-4">
             <p className="text-sm font-semibold">Invite code</p>
             <p className="mt-1 text-xs text-dim">Send this to a teammate. They choose "Join with a code" on their home page.</p>
@@ -98,7 +108,7 @@ export default function ProjectPanel({ board, onClose, onChanged }: Props) {
         )}
 
         <section className="mt-6">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-dim">People ({board.members.length})</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-dim">People ({board.members.length + (board.demo ? DEMO_TEAM.length : 0)})</p>
           <ul className="space-y-1">
             <AnimatePresence initial={false}>
               {board.members.map((m) => {
@@ -133,6 +143,17 @@ export default function ProjectPanel({ board, onClose, onChanged }: Props) {
                   </motion.li>
                 );
               })}
+              {board.demo &&
+                DEMO_TEAM.map((m) => (
+                  <motion.li key={m.id} layout initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-3 rounded-lg px-2 py-2">
+                    <Avatar name={m.name} size={30} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm">{m.name}</p>
+                      <p className="truncate font-mono text-[11px] text-dim">sample teammate</p>
+                    </div>
+                    <span className="rounded-full border border-edge px-2 py-0.5 text-[11px] text-dim">Sample</span>
+                  </motion.li>
+                ))}
             </AnimatePresence>
           </ul>
           <p className="mt-3 text-xs text-dim">Everyone here can add issues and move any card. Only the person who filed an issue, or the owner, can edit or delete it.</p>
