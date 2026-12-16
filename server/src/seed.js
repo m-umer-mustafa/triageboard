@@ -1,9 +1,11 @@
-// Seeds a demo board with a realistic backlog. Labels and priority are set by
-// the same triage pipeline the app uses, so the demo shows real model output.
+// The sample backlog. It lives in one hidden template board; every new user gets a private
+// copy as their "Demo" project. Labels and priority come from the same triage pipeline the
+// app uses, so the demo shows real model output.
 import { Activity, Board, Issue } from "./models.js";
+import { newInviteCode } from "./auth.js";
 import { triage } from "./ai/triage-ai.js";
 
-const COLUMNS = [
+export const COLUMNS = [
   { id: "backlog", name: "Backlog" },
   { id: "todo", name: "Todo" },
   { id: "doing", name: "In progress" },
@@ -29,9 +31,10 @@ const ISSUES = [
   ["backlog", "Document the public REST API", "Write reference docs for every endpoint with request and response examples.", null],
 ];
 
-export async function seedIfEmpty() {
-  if (await Board.exists({})) return;
-  const board = await Board.create({ name: "Spendlens v2", key: "SPL", columns: COLUMNS, counter: 0 });
+/** Builds the hidden template board once (embedding every sample issue). */
+export async function ensureTemplate() {
+  if (await Board.exists({ template: true })) return;
+  const board = await Board.create({ name: "Spendlens v2", key: "SPL", columns: COLUMNS, counter: 0, template: true });
   const existing = [];
   const ranks = {};
   for (const [column, title, description, assignee] of ISSUES) {
@@ -55,6 +58,25 @@ export async function seedIfEmpty() {
     existing.push({ ...issue.toObject(), embedding: t.vector });
   }
   await board.save();
-  await Activity.create({ board: board._id, actor: "Omer", text: "created the board" });
-  console.log(`[seed] demo board with ${ISSUES.length} issues`);
+  console.log(`[seed] demo template with ${ISSUES.length} issues`);
+}
+
+/** A private copy of the sample backlog, owned by the user. They can edit everything in it. */
+export async function createDemo(user) {
+  const template = await Board.findOne({ template: true }).lean();
+  if (!template) return null;
+  const board = await Board.create({
+    name: `${template.name} (demo)`,
+    key: template.key,
+    columns: template.columns,
+    counter: template.counter,
+    owner: user._id,
+    members: [user._id],
+    inviteCode: newInviteCode(),
+    demo: true,
+  });
+  const issues = await Issue.find({ board: template._id }).select("+embedding").lean();
+  await Issue.insertMany(issues.map(({ _id, board: _b, createdAt: _c, updatedAt: _u, ...i }) => ({ ...i, board: board._id })));
+  await Activity.create({ board: board._id, actor: user.name, text: "opened the demo project" });
+  return board;
 }

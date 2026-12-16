@@ -9,14 +9,14 @@ import { connectDb } from "./db.js";
 import { createRouter } from "./routes.js";
 import { attachRealtime } from "./realtime.js";
 import { warmUp } from "./ai/embeddings.js";
-import { seedIfEmpty } from "./seed.js";
+import { ensureTemplate } from "./seed.js";
 
 const PORT = Number(process.env.PORT || 4000);
 const ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:5173";
 
 await connectDb();
 await warmUp();
-await seedIfEmpty();
+await ensureTemplate();
 
 const app = express();
 const server = http.createServer(app);

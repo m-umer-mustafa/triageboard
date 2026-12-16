@@ -4,9 +4,9 @@ import { motion } from "motion/react";
 import type { Issue, Member } from "../lib/api";
 import { Avatar, LabelChip, PriorityIcon } from "./bits";
 
-type Props = { issue: Issue; boardKey: string; labelColors: Record<string, string>; watchers: Member[]; onOpen: () => void; overlay?: boolean };
+type Props = { issue: Issue; boardKey: string; labelColors: Record<string, string>; watchers: Member[]; onOpen: () => void; overlay?: boolean; nameOf?: (a: string) => string };
 
-export function CardBody({ issue, boardKey, labelColors, watchers = [] }: Omit<Props, "onOpen" | "overlay" | "watchers"> & { watchers?: Member[] }) {
+export function CardBody({ issue, boardKey, labelColors, watchers = [], nameOf = (a) => a }: Omit<Props, "onOpen" | "overlay" | "watchers"> & { watchers?: Member[] }) {
   const done = issue.subtasks.filter((s) => s.done).length;
   const ring = watchers[0]?.color;
   return (
@@ -24,11 +24,11 @@ export function CardBody({ issue, boardKey, labelColors, watchers = [] }: Omit<P
         {boardKey}-{issue.number}
         {issue.assignee && (
           <span className="ml-auto">
-            <Avatar name={issue.assignee} size={20} />
+            <Avatar name={nameOf(issue.assignee)} size={20} />
           </span>
         )}
       </div>
-      <p className="text-[13.5px] font-medium leading-snug">{issue.title}</p>
+      <p className="break-words text-[13.5px] font-medium leading-snug [overflow-wrap:anywhere]">{issue.title}</p>
       {(issue.labels.length > 0 || issue.subtasks.length > 0) && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           {issue.labels.map((l) => (
@@ -58,7 +58,7 @@ export default function IssueCard(props: Props) {
       {...attributes}
       {...listeners}
       onClick={props.onOpen}
-      className="cursor-grab touch-none active:cursor-grabbing"
+      className="cursor-grab touch-manipulation select-none active:cursor-grabbing"
     >
       <CardBody {...props} />
     </motion.div>

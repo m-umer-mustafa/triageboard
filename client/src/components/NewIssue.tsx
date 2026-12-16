@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { api, type Priority, type Triage } from "../lib/api";
+import { api, type Issue, type Priority, type Triage } from "../lib/api";
 import { LabelChip, PRIORITY_META, PriorityIcon } from "./bits";
 
-type Props = { boardId: string; boardKey: string; labelColors: Record<string, string>; onClose: () => void; onOpenIssue: (id: string) => void };
+type Props = { boardId: string; boardKey: string; labelColors: Record<string, string>; onClose: () => void; onOpenIssue: (id: string) => void; onCreated?: (issue: Issue) => void };
 
-export default function NewIssue({ boardId, boardKey, labelColors, onClose, onOpenIssue }: Props) {
+export default function NewIssue({ boardId, boardKey, labelColors, onClose, onOpenIssue, onCreated }: Props) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [triage, setTriage] = useState<Triage | null>(null);
@@ -42,24 +42,28 @@ export default function NewIssue({ boardId, boardKey, labelColors, onClose, onOp
 
   async function create() {
     setSaving(true);
-    await api.create(boardId, { title, description, labels: chosenLabels, priority: chosenPriority });
-    onClose();
+    try {
+      onCreated?.(await api.create(boardId, { title, description, labels: chosenLabels, priority: chosenPriority }));
+      onClose();
+    } catch {
+      setSaving(false);
+    }
   }
 
   return (
-    <motion.div className="fixed inset-0 z-40 grid place-items-start justify-center bg-black/55 pt-[10vh] backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
+    <motion.div className="fixed inset-0 z-40 grid place-items-start justify-center overflow-y-auto bg-black/55 px-3 pb-6 pt-4 backdrop-blur-sm sm:pt-[10vh]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
       <motion.div
         initial={{ opacity: 0, y: 16, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 8, scale: 0.98 }}
         transition={{ type: "spring", stiffness: 420, damping: 32 }}
         onMouseDown={(e) => e.stopPropagation()}
-        className="glass grid w-[min(920px,94vw)] overflow-hidden rounded-2xl shadow-2xl md:grid-cols-[1fr_300px]"
+        className="glass grid w-[min(920px,100%)] overflow-hidden rounded-2xl shadow-2xl md:grid-cols-[minmax(0,1fr)_300px]"
       >
-        <div className="p-6">
+        <div className="min-w-0 p-5 sm:p-6">
           <p className="mb-3 font-mono text-xs text-dim">{boardKey} · New issue</p>
-          <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Issue title" className="w-full bg-transparent text-xl font-semibold outline-none placeholder:text-dim/60" />
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add a description. Bullet points become subtasks." rows={7} className="mt-3 w-full resize-none bg-transparent text-sm leading-6 text-fog/90 outline-none placeholder:text-dim/60" />
+          <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Issue title" className="w-full min-w-0 bg-transparent text-xl font-semibold outline-none placeholder:text-dim/60" />
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add a description. Bullet points become subtasks." rows={7} className="mt-3 w-full resize-none bg-transparent text-base leading-6 sm:text-sm text-fog/90 outline-none placeholder:text-dim/60" />
           <div className="mt-4 flex items-center justify-between">
             <span className="text-xs text-dim">
               <kbd>Esc</kbd> to close

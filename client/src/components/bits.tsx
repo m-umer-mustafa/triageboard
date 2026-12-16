@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { motion } from "motion/react";
 import type { Member, Priority } from "../lib/api";
 
@@ -65,5 +66,37 @@ export function Presence({ members, myId }: { members: Member[]; myId?: string }
         </motion.span>
       ))}
     </div>
+  );
+}
+
+export function Logo({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="12" y="14" width="11" height="36" rx="3" fill="#6e8bff" />
+      <rect x="27" y="14" width="11" height="24" rx="3" fill="#4dd4ac" />
+      <rect x="42" y="14" width="11" height="14" rx="3" fill="#ff5c7a" />
+    </svg>
+  );
+}
+
+/** Copies text and briefly says so. */
+export function CopyButton({ text, label = "Copy", className = "" }: { text: string; label?: string; className?: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          /* clipboard blocked: the text is still on screen to copy by hand */
+        }
+        setDone(true);
+        setTimeout(() => setDone(false), 1400);
+      }}
+      className={`rounded-lg border border-edge px-2.5 py-1 text-xs text-dim transition hover:text-fog ${className}`}
+    >
+      {done ? "Copied" : label}
+    </button>
   );
 }

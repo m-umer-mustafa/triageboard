@@ -2,7 +2,7 @@
 
 **Live demo:** https://triageboard.onrender.com. Hosted on Render's free tier, so the first request after a quiet spell can take up to a minute while the server wakes up.
 
-A real-time Kanban board where issues triage themselves. As you type a new issue, TriageBoard suggests labels and a priority, explains why, and warns you if the same problem is already on the board. Everyone on the board sees cards move, presence rings and activity as it happens.
+A real-time Kanban board where issues triage themselves. As you type a new issue, TriageBoard suggests labels and a priority, explains why, and warns you if the same problem is already on the board. Make a project, share its invite code with your team, and everyone on it sees cards move, presence rings and activity as it happens.
 
 Built with MongoDB, Express, React and Node.js, Socket.IO for real time, and sentence embeddings (Transformers.js, running locally on the server) for the AI parts. Claude is optional.
 
@@ -17,7 +17,10 @@ Built with MongoDB, Express, React and Node.js, Socket.IO for real time, and sen
 | **Semantic search (Ctrl K)** | A command palette that searches issues by meaning ("things feel sluggish" finds the slow search page and the laggy charts) and runs commands such as filters. |
 | **Subtask suggestions** | Bullet points in the description become subtasks; otherwise a checklist for the issue's label is used. With an Anthropic key, Claude writes issue-specific subtasks instead. |
 | **Real time** | Socket.IO rooms per board: cards move on every screen, presence avatars show who is online, a coloured ring shows which card a teammate has open, and an activity feed and toasts report changes. |
-| **Drag and drop** | dnd-kit with fractional ranking, so a move writes one document instead of re-numbering a column. |
+| **Projects and invite codes** | Sign up with a name and a unique username (no email, no password). Create as many projects as you like; each has its own issues and an 8-character invite code that only the owner can see or replace. |
+| **Edit your own, move anything** | Everyone on a project can file issues and drag any card. Only the person who filed an issue, or the project owner, can edit or delete it. The owner can also remove people. |
+| **A demo of your own** | Every new account gets a private copy of a 14-issue sample backlog to try things on. Nobody else sees it. |
+| **Drag and drop** | dnd-kit with fractional ranking, so a move writes one document instead of re-numbering a column. On phones the board shows one column at a time and a long press starts a drag. |
 
 ![Live triage](docs/screenshots/02-live-triage.png)
 
@@ -35,11 +38,19 @@ The thresholds were tuned against the seeded board; `server/test/triage.test.js`
 
 ![Issue drawer with suggested subtasks](docs/screenshots/04-issue-drawer.png)
 
+## Accounts, projects and permissions
+
+- **Sign-up** asks for a display name and a username (3 to 20 characters, a to z, 0 to 9, underscore), unique across the app. The server returns a random sign-in key; the browser keeps it and sends it as `Authorization: Bearer`. Only a SHA-256 hash of the key is stored. Copy the key from the account menu to sign in on another device.
+- **Projects** have an owner and a member list. Every project route checks membership and answers 404 to anyone else, so a project's existence is not revealed.
+- **Invite codes** use 8 characters from an alphabet without look-alikes (no 0/O or 1/I/L). The owner can make a new code at any time, which retires the old one.
+- **Permissions** are enforced on the server: a member's PATCH may only change `column` and `rank` on someone else's issue, and anything else gets 403.
+- **Sockets** must present a valid sign-in key in the handshake, and `board:join` only succeeds for members, so live updates never reach outsiders.
+
 ## Real time
 
 ![A teammate moves a card](docs/screenshots/05-realtime.png)
 
-- Clients join a Socket.IO room per board with a display name.
+- Clients join a Socket.IO room per project once the server has checked they are a member.
 - Every write goes through the REST API; the server then emits `issue:upsert`, `issue:delete` and `activity` to the room, so the database is the single source of truth.
 - Presence (who is online, which card each person has open) lives in server memory and is broadcast on change.
 - While you are dragging a card, incoming updates for that card are ignored so it does not jump under your cursor.
@@ -73,7 +84,7 @@ For development with hot reload:
 npm run dev        # API on :4000, Vite on :5173
 ```
 
-With `MONGODB_URI` empty, the server starts an in-memory MongoDB and seeds a demo board with 14 issues. To keep data, set `MONGODB_URI` in `server/.env` (see `server/.env.example`). The embedding model (about 25 MB) is downloaded on first start.
+With `MONGODB_URI` empty, the server starts an in-memory MongoDB and builds the 14-issue sample backlog that each new account gets a copy of. To keep data, set `MONGODB_URI` in `server/.env` (see `server/.env.example`). The embedding model (about 25 MB) is downloaded on first start.
 
 Optional: set `ANTHROPIC_API_KEY` to have Claude write subtasks for each issue. Everything else works without it.
 
@@ -92,17 +103,26 @@ docker build -t triageboard . && docker run -p 4000:4000 triageboard
 
 | Method | Path | |
 |---|---|---|
-| GET | `/api/boards/:id` | Board, issues and recent activity |
+| POST | `/api/users` | Sign up with a name and username; returns the sign-in key |
+| GET | `/api/users/available?username=` | Is a username free |
+| POST | `/api/session` | Check a sign-in key (to sign in on another device) |
+| GET | `/api/boards` | Your projects with issue counts |
+| POST | `/api/boards` | Create a project |
+| POST | `/api/boards/join` | Join with an invite code |
+| GET | `/api/boards/:id` | Project, members, issues and recent activity (the invite code for the owner only) |
+| PATCH / DELETE | `/api/boards/:id` | Rename or delete (owner only) |
+| POST | `/api/boards/:id/invite-code` | Replace the invite code (owner only) |
+| DELETE | `/api/boards/:id/members/:userId` | Remove someone (owner) or leave (yourself) |
 | POST | `/api/boards/:id/triage` | Suggested labels, priority, reason and duplicates for a draft |
 | POST | `/api/boards/:id/issues` | Create (triaged on the server) |
-| PATCH | `/api/issues/:id` | Update fields, move, reorder; re-embeds when the text changes |
-| DELETE | `/api/issues/:id` | Delete |
+| PATCH | `/api/issues/:id` | Move or reorder (any member); other fields (author or owner); re-embeds when the text changes |
+| DELETE | `/api/issues/:id` | Delete (author or owner) |
 | POST | `/api/issues/:id/subtasks/suggest` | Suggested subtasks |
 | GET | `/api/boards/:id/search?q=` | Semantic search |
 
 ## Limitations
 
-- No accounts: people choose a display name. Adding authentication would be the first step before real use.
+- Accounts have no password or email, so a lost sign-in key cannot be recovered. That keeps sign-up instant for a portfolio demo; real use would add an email or OAuth login.
 - Duplicate checks compare against every issue on the board in memory, which is fine for thousands of issues; beyond that, a vector index (MongoDB Atlas Vector Search) would replace the scan.
 
 ## License
