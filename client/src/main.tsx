@@ -4,6 +4,9 @@ import { MotionConfig, motion } from "motion/react";
 import "./index.css";
 import BoardPage from "./pages/BoardPage";
 import { me, setMe } from "./lib/api";
+import { installAiKeyFetch } from "./lib/aiKey";
+
+installAiKeyFetch();
 
 /** No accounts in this demo: people pick a display name so teammates see who did what. */
 function NameGate() {

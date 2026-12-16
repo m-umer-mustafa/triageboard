@@ -1,11 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { claudeClient } from "./userKey.js";
 
-// Optional: with ANTHROPIC_API_KEY set, Claude writes subtasks specific to the
-// issue. Without it, TriageBoard uses bullet points or a checklist per label.
-const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
-export const claudeEnabled = Boolean(client);
-
-export async function claudeSubtasks(title, description) {
+// Optional: with an Anthropic API key (the visitor's own, or ANTHROPIC_API_KEY
+// on the server), Claude writes subtasks specific to the issue. Without one,
+// TriageBoard uses bullet points or a checklist per label.
+export async function claudeSubtasks(title, description, key) {
+  const client = claudeClient(key);
   if (!client) return null;
   try {
     const response = await client.beta.messages.create({
@@ -27,7 +27,7 @@ export async function claudeSubtasks(title, description) {
     const text = response.content.find((b) => b.type === "text")?.text;
     return text ? JSON.parse(text).subtasks.slice(0, 8) : null;
   } catch (error) {
-    if (error instanceof Anthropic.APIError) console.warn(`[claude] API error ${error.status}: ${error.message}`);
+    if (error instanceof Anthropic.APIError) console.warn(`[claude] API error ${error.status}`);
     else console.warn("[claude] request failed:", error.message);
     return null;
   }

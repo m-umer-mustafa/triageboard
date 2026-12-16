@@ -44,6 +44,17 @@ The thresholds were tuned against the seeded board; `server/test/triage.test.js`
 
 ![Dragging a card](docs/screenshots/06-drag.png)
 
+## Claude with your own key
+
+Anyone using the app can turn on the Claude features without a server key: open the **Claude** control in the header, paste an Anthropic API key, and the app checks it with a free API call before saving it. With a key, Claude will write subtasks for each issue.
+
+- The key is kept in the browser (localStorage) until you remove it.
+- The browser sends it only to this app's own `/api` routes in an `x-anthropic-key` header. The server uses it for that request only and never stores or logs it.
+- Usage is billed to the key owner's Anthropic account. If `ANTHROPIC_API_KEY` is set on the server, Claude is on for everyone.
+
+## Deploy
+
+`render.yaml` describes one free Render web service that runs the API and serves the built React app. In Render choose **New > Blueprint**, pick this repository and paste a MongoDB Atlas connection string for `MONGODB_URI`. The app uses its own database (`triageboard` by default, or `MONGODB_DB`), so several apps can share one cluster.
 ## Run it
 
 Requires Node.js 22 or newer.

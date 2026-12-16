@@ -7,6 +7,7 @@ import IssueCard, { CardBody } from "../components/IssueCard";
 import NewIssue from "../components/NewIssue";
 import IssueDrawer from "../components/IssueDrawer";
 import CommandPalette from "../components/CommandPalette";
+import AiKeyMenu from "../components/AiKeyMenu";
 import { Avatar, LabelChip, Presence, PRIORITY_META } from "../components/bits";
 
 const COLUMN_DOT: Record<string, string> = { backlog: "#8a91a8", todo: "#5ec8ff", doing: "#ffb547", review: "#c77dff", done: "#4dd4ac" };
@@ -39,6 +40,7 @@ export default function BoardPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [palette, setPalette] = useState(false);
+  const [serverKey, setServerKey] = useState(false);
   const [filter, setFilter] = useState<{ label?: string; priority?: Priority; mine?: boolean }>({});
   const [toasts, setToasts] = useState<Toast[]>([]);
   const dragging = useRef<string | null>(null);
@@ -46,7 +48,10 @@ export default function BoardPage() {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   useEffect(() => {
-    api.meta().then((m) => setLabelColors(m.labels));
+    api.meta().then((m) => {
+      setLabelColors(m.labels);
+      setServerKey(m.serverKey);
+    });
     api.boards().then(async ([b]) => {
       const data = await api.board(b._id);
       setBoard(data.board);
@@ -178,6 +183,7 @@ export default function BoardPage() {
         </div>
         <div className="ml-auto flex items-center gap-3">
           <Presence members={members} myId={socket.id} />
+          <AiKeyMenu serverKey={serverKey} />
           <button onClick={() => setPalette(true)} className="flex items-center gap-6 rounded-lg border border-edge bg-panel px-3 py-1.5 text-sm text-dim hover:text-fog">
             Search issues <kbd>Ctrl K</kbd>
           </button>

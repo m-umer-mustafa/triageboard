@@ -38,7 +38,7 @@ async function req<T>(url: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  meta: () => req<{ labels: Record<string, string>; priorities: Priority[]; claude: boolean }>("/api/meta"),
+  meta: () => req<{ labels: Record<string, string>; priorities: Priority[]; claude: boolean; serverKey: boolean }>("/api/meta"),
   boards: () => req<Board[]>("/api/boards"),
   board: (id: string) => req<{ board: Board; issues: Issue[]; activity: Activity[] }>(`/api/boards/${id}`),
   triage: (id: string, title: string, description: string) => req<Triage>(`/api/boards/${id}/triage`, { method: "POST", body: JSON.stringify({ title, description }) }),

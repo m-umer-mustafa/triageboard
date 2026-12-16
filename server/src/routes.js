@@ -5,7 +5,8 @@ import { Activity, Board, Issue } from "./models.js";
 import { LABELS, PRIORITIES, suggestSubtasks } from "./lib/triage.js";
 import { issueText, search, triage } from "./ai/triage-ai.js";
 import { embedOne } from "./ai/embeddings.js";
-import { claudeEnabled, claudeSubtasks } from "./ai/claude.js";
+import { claudeSubtasks } from "./ai/claude.js";
+import { addKeyRoutes, claudeAvailable, serverHasKey, userKey } from "./ai/userKey.js";
 
 /** REST API. Every mutation is broadcast to everyone viewing the board via Socket.IO. */
 export function createRouter(io) {
@@ -26,7 +27,10 @@ export function createRouter(io) {
     router.param(name, (_req, res, next, v) => (mongoose.isValidObjectId(v) ? next() : res.status(404).json({ error: "Not found." })));
   }
 
-  router.get("/meta", (_req, res) => res.json({ labels: Object.fromEntries(Object.entries(LABELS).map(([k, v]) => [k, v.color])), priorities: PRIORITIES, claude: claudeEnabled }));
+  router.use(userKey);
+  addKeyRoutes(router);
+
+  router.get("/meta", (req, res) => res.json({ labels: Object.fromEntries(Object.entries(LABELS).map(([k, v]) => [k, v.color])), priorities: PRIORITIES, claude: claudeAvailable(req.anthropicKey), serverKey: serverHasKey }));
 
   router.get("/boards", async (_req, res) => res.json(await Board.find().sort({ createdAt: 1 }).lean()));
 
@@ -131,7 +135,7 @@ export function createRouter(io) {
   router.post("/issues/:id/subtasks/suggest", async (req, res) => {
     const issue = await Issue.findById(req.params.id).lean();
     if (!issue) return res.status(404).json({ error: "Issue not found." });
-    const fromClaude = await claudeSubtasks(issue.title, issue.description);
+    const fromClaude = await claudeSubtasks(issue.title, issue.description, req.anthropicKey);
     res.json({ subtasks: fromClaude ?? suggestSubtasks(issue.title, issue.description, issue.labels), source: fromClaude ? "claude" : "rules" });
   });
 
