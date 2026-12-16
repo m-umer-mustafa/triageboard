@@ -1,5 +1,7 @@
 # TriageBoard
 
+**Live demo:** https://triageboard.onrender.com. Hosted on Render's free tier, so the first request after a quiet spell can take up to a minute while the server wakes up.
+
 A real-time Kanban board where issues triage themselves. As you type a new issue, TriageBoard suggests labels and a priority, explains why, and warns you if the same problem is already on the board. Everyone on the board sees cards move, presence rings and activity as it happens.
 
 Built with MongoDB, Express, React and Node.js, Socket.IO for real time, and sentence embeddings (Transformers.js, running locally on the server) for the AI parts. Claude is optional.
