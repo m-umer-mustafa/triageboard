@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --color-night: #0b0d14;
+  --color-panel: #12151f;
+  --color-raised: #181c29;
+  --color-edge: #242a3b;
+  --color-fog: #e6e8f0;
+  --color-dim: #8a91a8;
+  --color-volt: #6e8bff;
+  --color-mint: #4dd4ac;
+  --color-rose: #ff5c7a;
+  --color-amber: #ffb547;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--color-night);
+  color: var(--color-fog);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-image:
+    radial-gradient(60rem 30rem at 15% -10%, rgb(110 139 255 / 0.13), transparent 60%),
+    radial-gradient(40rem 30rem at 100% 0%, rgb(77 212 172 / 0.07), transparent 60%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgb(110 139 255 / 0.35);
+}
+
+.glass {
+  background: rgb(18 21 31 / 0.82);
+  border: 1px solid var(--color-edge);
+  backdrop-filter: blur(14px);
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border: 1px solid var(--color-edge);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 0 5px;
+  color: var(--color-dim);
+}
+
+/* A soft shimmer while triage is thinking. */
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, transparent, rgb(110 139 255 / 0.18), transparent);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #242a3b; border-radius: 8px; }
